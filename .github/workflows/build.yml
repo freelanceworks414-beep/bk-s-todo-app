@@ -1,0 +1,26 @@
+name: Build To-Do Reminder APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash create-app.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - run: gradle assembleDebug --no-daemon
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk TodoReminder.apk
+          gh release delete latest -y --cleanup-tag || true
+          gh release create latest TodoReminder.apk --title "To-Do Reminder APK" --notes "Download TodoReminder.apk and open it on your phone to install."
